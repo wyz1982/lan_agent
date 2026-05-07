@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Logs
+logs/
+*.log
+*.pid
+
+# Data
+data/
+*.json
+
+# Config
+.env
+*.yaml
+*.yml
+
+# Backup
+backup/
+configs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Virtual environment
+venv/
+.env/

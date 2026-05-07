@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LanAgent - 智能局域网管理助手</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .chat-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .chat-box {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+        .chat-header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-messages {
+            height: 500px;
+            overflow-y: auto;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+        }
+        .message {
+            max-width: 80%;
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .user-message {
+            align-self: flex-end;
+        }
+        .user-message .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 18px 18px 6px 18px;
+        }
+        .bot-message {
+            align-self: flex-start;
+        }
+        .bot-message .message-content {
+            background: #f1f3f4;
+            color: #333;
+            border-radius: 18px 18px 18px 6px;
+        }
+        .message-content {
+            padding: 14px 20px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        .message-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+            padding: 0 8px;
+        }
+        .user-message .message-time {
+            text-align: right;
+        }
+        .tool-call {
+            background: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 10px 14px;
+            margin: 8px 0;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .tool-result {
+            background: #e8f8e8;
+            border-left: 4px solid #2ecc71;
+            padding: 10px 14px;
+            margin: 8px 0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .input-area {
+            padding: 20px 25px;
+            border-top: 1px solid #eee;
+            background: #fafafa;
+        }
+        .input-group {
+            display: flex;
+            gap: 12px;
+        }
+        .input-group input {
+            flex: 1;
+            border-radius: 50px;
+            padding: 14px 24px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+            font-size: 15px;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .input-group button {
+            border-radius: 50px;
+            padding: 14px 32px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            transition: all 0.3s;
+        }
+        .input-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .sidebar {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .tool-item {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tool-item:hover {
+            background: #e8f4fd;
+            transform: translateX(5px);
+        }
+        .tool-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .status-online {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-online i {
+            color: #28a745;
+        }
+        .typing-indicator {
+            display: inline-flex;
+            gap: 4px;
+            padding: 10px 15px;
+            background: #f1f3f4;
+            border-radius: 18px;
+        }
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        .system-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+        .code-block {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        th, td {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+            font-size: 13px;
+        }
+        th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container mt-5">
+        <div class="row">
+            <!-- 主聊天区域 -->
+            <div class="col-lg-8">
+                <div class="chat-box">
+                    <div class="chat-header">
+                        <div>
+                            <h3 class="mb-0"><i class="fa-solid fa-network-wired me-2"></i>LanAgent</h3>
+                            <div class="status-badge status-online mt-1">
+                                <i class="fa-solid fa-circle"></i> 在线
+                            </div>
+                        </div>
+                        <div class="system-info">
+                            <span>模型: deepseek-v4-flash</span>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="bot-message message">
+                            <div class="message-content">
+                                <i class="fa-solid fa-robot me-2"></i>您好！我是 LanAgent 智能局域网管理助手。
+                                <br>我可以帮您：
+                                <ul class="mt-2 mb-0" style="padding-left: 20px;">
+                                    <li>唤醒局域网内的设备</li>
+                                    <li>管理端口映射规则</li>
+                                    <li>扫描局域网设备</li>
+                                    <li>测试网络带宽</li>
+                                    <li>查看系统状态</li>
+                                    <li>管理 cpolar 服务</li>
+                                </ul>
+                            </div>
+                            <div class="message-time">系统</div>
+                        </div>
+                    </div>
+                    
+                    <div class="input-area">
+                        <div class="input-group">
+                            <input type="text" id="input-message" placeholder="输入您的命令，例如：唤醒 wxpserver、扫描局域网、测试网速..." 
+                                   onkeydown="if(event.keyCode==13) sendMessage()">
+                            <button onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 侧边栏 -->
+            <div class="col-lg-4">
+                <div class="sidebar">
+                    <h5 class="mb-3"><i class="fa-solid fa-wrench me-2"></i>快捷工具</h5>
+                    <div class="tool-item" onclick="insertTool('wake_on_lan')">
+                        <i class="fa-solid fa-power-off me-2"></i> 唤醒设备
+                    </div>
+                    <div class="tool-item" onclick="insertTool('port_mapping')">
+                        <i class="fa-solid fa-network-port me-2"></i> 端口映射
+                    </div>
+                    <div class="tool-item" onclick="insertTool('network_scan')">
+                        <i class="fa-solid fa-scanner me-2"></i> 扫描网络
+                    </div>
+                    <div class="tool-item" onclick="insertTool('speed_test')">
+                        <i class="fa-solid fa-gauge-high me-2"></i> 测试网速
+                    </div>
+                    <div class="tool-item" onclick="insertTool('system_info')">
+                        <i class="fa-solid fa-server me-2"></i> 系统状态
+                    </div>
+                    <div class="tool-item" onclick="insertTool('cpolar_manage')">
+                        <i class="fa-solid fa-tunnel me-2"></i> Cpolar 管理
+                    </div>
+                    <div class="tool-item" onclick="insertTool('device_management')">
+                        <i class="fa-solid fa-database me-2"></i> 设备管理
+                    </div>
+                </div>
+                
+                <div class="sidebar mt-4">
+                    <h5 class="mb-3"><i class="fa-solid fa-info-circle me-2"></i>系统状态</h5>
+                    <div id="system-status">
+                        <div class="text-center text-muted py-4">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            <p class="mt-2">获取状态中...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = '/api';
+        const chatMessages = document.getElementById('chat-messages');
+        const inputMessage = document.getElementById('input-message');
+
+        function sendMessage() {
+            const message = inputMessage.value.trim();
+            if (!message) return;
+
+            addMessage('user', message);
+            inputMessage.value = '';
+            
+            addTypingIndicator();
+
+            fetch(`${API_BASE}/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    session_id: 'web'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                removeTypingIndicator();
+                addMessage('bot', data.response);
+            })
+            .catch(error => {
+                removeTypingIndicator();
+                addMessage('bot', `❌ 请求失败: ${error.message}`);
+            });
+        }
+
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `${role}-message message`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (role === 'user') {
+                contentDiv.innerHTML = escapeHtml(content);
+            } else {
+                contentDiv.innerHTML = formatMessage(content);
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            const now = new Date();
+            timeDiv.textContent = now.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});
+            messageDiv.appendChild(timeDiv);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addTypingIndicator() {
+            const indicator = document.createElement('div');
+            indicator.className = 'bot-message message';
+            indicator.id = 'typing-indicator';
+            
+            const typing = document.createElement('div');
+            typing.className = 'typing-indicator';
+            typing.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+            indicator.appendChild(typing);
+            
+            chatMessages.appendChild(indicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatMessage(text) {
+            text = escapeHtml(text);
+            
+            text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre class="code-block">$2</pre>');
+            
+            text = text.replace(/`([^`]+)`/g, '<code style="background:#f1f3f4;padding:2px 6px;border-radius:4px;">$1</code>');
+            
+            text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            
+            text = text.replace(/\n/g, '<br>');
+            
+            return text;
+        }
+
+        function insertTool(toolName) {
+            const prompts = {
+                'wake_on_lan': '唤醒设备，例如：唤醒 wxpserver',
+                'port_mapping': '端口映射，例如：把 2222 端口转发到 192.168.1.74 的 22 端口',
+                'network_scan': '扫描局域网',
+                'speed_test': '测试网速',
+                'system_info': '查看系统状态',
+                'cpolar_manage': '查看 cpolar 状态',
+                'device_management': '列出已注册的设备'
+            };
+            inputMessage.value = prompts[toolName] || toolName;
+            inputMessage.focus();
+        }
+
+        function loadSystemStatus() {
+            fetch(`${API_BASE}/system-status`)
+            .then(response => response.json())
+            .then(data => {
+                const statusDiv = document.getElementById('system-status');
+                statusDiv.innerHTML = `
+                    <div class="mb-2"><strong>CPU:</strong> ${data.cpu}%</div>
+                    <div class="mb-2"><strong>内存:</strong> ${data.memory}</div>
+                    <div class="mb-2"><strong>磁盘:</strong> ${data.disk}</div>
+                    <div class="mb-2"><strong>运行时间:</strong> ${data.uptime}</div>
+                    <div class="text-xs text-muted mt-3">更新于 ${new Date().toLocaleTimeString('zh-CN')}</div>
+                `;
+            })
+            .catch(() => {});
+        }
+
+        loadSystemStatus();
+        setInterval(loadSystemStatus, 10000);
+    </script>
+</body>
+</html>
