@@ -11,6 +11,9 @@ from .nginx import NginxTool
 from .dns import DnsTool
 from .firewall import FirewallTool
 from .service import ServiceTool
+from .lucky import LuckyTool
+from .config_version import ConfigVersionTool
+from .command import CommandTool
 
 __all__ = [
     "ToolBase",
@@ -27,4 +30,7 @@ __all__ = [
     "DnsTool",
     "FirewallTool",
     "ServiceTool",
+    "LuckyTool",
+    "ConfigVersionTool",
+    "CommandTool",
 ]

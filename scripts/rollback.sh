@@ -2,7 +2,7 @@
 # LanAgent 配置回滚脚本
 # 使用方式: sudo bash rollback.sh
 
-BACKUP_DIR="/home/wxp/traeproj/lan_agent/backup/latest"
+BACKUP_DIR="/home/wxp/lan_agent/backup/latest"
 
 echo "=== LanAgent 配置回滚 ==="
 
@@ -10,7 +10,7 @@ echo "=== LanAgent 配置回滚 ==="
 if [ ! -d "$BACKUP_DIR" ]; then
     echo "错误: 备份目录不存在 $BACKUP_DIR"
     echo "尝试查找最近的备份..."
-    BACKUP_DIR=$(ls -d /home/wxp/traeproj/lan_agent/backup/* 2>/dev/null | sort -r | head -1)
+    BACKUP_DIR=$(ls -d /home/wxp/lan_agent/backup/* 2>/dev/null | sort -r | head -1)
     if [ -z "$BACKUP_DIR" ]; then
         echo "错误: 未找到任何备份"
         exit 1

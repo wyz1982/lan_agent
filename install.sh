@@ -45,8 +45,8 @@ After=network.target
 [Service]
 Type=simple
 User=wxp
-WorkingDirectory=/home/wxp/traeproj/lan_agent
-ExecStart=/usr/bin/python3 /home/wxp/traeproj/lan_agent/lan_agent.py
+WorkingDirectory=/home/wxp/lan_agent
+ExecStart=/usr/bin/python3 /home/wxp/lan_agent/lan_agent.py
 Restart=on-failure
 RestartSec=10
 
@@ -63,8 +63,8 @@ After=lan-agent.service
 [Service]
 Type=simple
 User=wxp
-WorkingDirectory=/home/wxp/traeproj/lan_agent
-ExecStart=/usr/bin/python3 /home/wxp/traeproj/lan_agent/channels/api.py
+WorkingDirectory=/home/wxp/lan_agent
+ExecStart=/usr/bin/python3 /home/wxp/lan_agent/channels/api.py
 Restart=on-failure
 RestartSec=10
 
@@ -97,7 +97,7 @@ echo ""
 echo "  5. 注册设备示例："
 echo '     python3 -c "
 from tools import DeviceRegistry
-db = DeviceRegistry(\"/home/wxp/traeproj/lan_agent/data/devices.json\")
+db = DeviceRegistry("/home/wxp/lan_agent/data/devices.json")
 db.register(\"wxpserver\", \"192.168.1.74\", \"AA:BB:CC:DD:EE:FF\", \"文件服务器\")
 db.register(\"router\", \"192.168.1.1\", \"11:22:33:44:55:66\", \"主路由器\")
 print(\"设备注册完成\")

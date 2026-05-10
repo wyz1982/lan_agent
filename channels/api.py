@@ -16,7 +16,8 @@ from channels import ChannelBase
 from tools import (
     DeviceRegistry, WakeOnLanTool, PortMappingTool, NetworkScanTool,
     SpeedTestTool, DeviceManagementTool, SystemTool, CpolarTool,
-    MihomoTool, NginxTool, DnsTool, FirewallTool, ServiceTool,
+    MihomoTool, NginxTool, DnsTool, FirewallTool, ServiceTool, LuckyTool,
+    ConfigVersionTool, CommandTool,
 )
 from core import LLMClient, LanAgent, MemoryManager, KnowledgeManager
 
@@ -211,6 +212,9 @@ def create_app(
         DnsTool(),
         FirewallTool(),
         ServiceTool(),
+        LuckyTool(),
+        ConfigVersionTool(),
+        CommandTool(),
     ]
 
     llm_client = LLMClient(llm_api_key, llm_base_url, llm_model)

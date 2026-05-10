@@ -2,6 +2,7 @@ import json
 import os
 import logging
 import subprocess
+import hashlib
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 
@@ -367,6 +368,138 @@ class KnowledgeManager:
             output += f"    $ {cmd.get('command', '')}\n"
             if cmd.get("notes"):
                 output += f"    说明: {cmd.get('notes', '')}\n"
+        return output
+
+    # === 错误记录与自我学习 ===
+    def record_error(
+        self,
+        query: str,
+        tool_name: str,
+        error_message: str,
+        resolution: str = ""
+    ) -> str:
+        if "error_cases" not in self._data:
+            self._data["error_cases"] = []
+
+        error_entry = {
+            "timestamp": datetime.now().isoformat(),
+            "query": query[:200],
+            "tool": tool_name,
+            "error": error_message[:500],
+            "resolution": resolution,
+            "resolved": bool(resolution),
+            "error_hash": hashlib.md5(error_message.encode()).hexdigest()[:8]
+        }
+
+        self._data["error_cases"].append(error_entry)
+
+        if len(self._data["error_cases"]) > 500:
+            self._data["error_cases"] = self._data["error_cases"][-500:]
+
+        self._save()
+        return f"✓ 错误已记录 (hash: {error_entry['error_hash']})"
+
+    def search_similar_errors(self, query: str, top_k: int = 3) -> str:
+        if "error_cases" not in self._data:
+            return "暂无历史错误记录"
+
+        errors = self._data["error_cases"]
+        if not errors:
+            return "暂无历史错误记录"
+
+        keywords = set(query.lower().split())
+        scored = []
+
+        for e in errors:
+            score = 0
+            error_text = e.get("error", "").lower()
+            query_text = e.get("query", "").lower()
+
+            for kw in keywords:
+                if len(kw) > 2:
+                    score += error_text.count(kw) * 2
+                    score += query_text.count(kw)
+                elif kw in error_text or kw in query_text:
+                    score += 1
+
+            if score > 0:
+                scored.append((score, e))
+
+        scored.sort(reverse=True, key=lambda x: x[0])
+        matched = scored[:top_k]
+
+        if not matched:
+            return "未找到相似错误"
+
+        output = f"找到 {len(matched)} 个相似错误案例:\n\n"
+        for i, (_, e) in enumerate(matched, 1):
+            status = "✓ 已解决" if e.get("resolved") else "⚠ 未解决"
+            output += f"[错误 {i}] {status}\n"
+            output += f"  问题: {e.get('query', 'N/A')[:80]}\n"
+            output += f"  工具: {e.get('tool', 'N/A')}\n"
+            output += f"  错误: {e.get('error', 'N/A')[:100]}\n"
+            if e.get("resolution"):
+                output += f"  解决: {e.get('resolution', 'N/A')[:100]}\n"
+            output += f"  时间: {e.get('timestamp', 'N/A')[:19]}\n\n"
+
+        return output
+
+    def update_resolution(self, error_hash: str, resolution: str) -> str:
+        if "error_cases" not in self._data:
+            return "错误案例库不存在"
+
+        for e in self._data["error_cases"]:
+            if e.get("error_hash") == error_hash:
+                e["resolution"] = resolution
+                e["resolved"] = True
+                e["resolved_at"] = datetime.now().isoformat()
+                self._save()
+                return f"✓ 错误案例 {error_hash} 已更新解决方案"
+
+        return f"未找到错误案例 {error_hash}"
+
+    def get_unresolved_errors(self, limit: int = 10) -> str:
+        if "error_cases" not in self._data:
+            return "暂无错误记录"
+
+        unresolved = [e for e in self._data["error_cases"] if not e.get("resolved")]
+
+        if not unresolved:
+            return "所有错误已解决 ✓"
+
+        unresolved = unresolved[-limit:]
+
+        output = f"待解决的错误 ({len(unresolved)} 条):\n\n"
+        for i, e in enumerate(unresolved, 1):
+            output += f"[{i}] {e.get('error_hash', '?')}\n"
+            output += f"    问题: {e.get('query', 'N/A')[:60]}\n"
+            output += f"    错误: {e.get('error', 'N/A')[:80]}\n"
+            output += f"    时间: {e.get('timestamp', 'N/A')[:19]}\n\n"
+
+        return output
+
+    def get_error_stats(self) -> str:
+        if "error_cases" not in self._data:
+            return "暂无错误统计"
+
+        errors = self._data["error_cases"]
+        total = len(errors)
+        resolved = sum(1 for e in errors if e.get("resolved"))
+        unresolved = total - resolved
+
+        tool_counts = {}
+        for e in errors:
+            tool = e.get("tool", "unknown")
+            tool_counts[tool] = tool_counts.get(tool, 0) + 1
+
+        output = "错误统计:\n"
+        output += f"  总计: {total} 条\n"
+        output += f"  已解决: {resolved} 条\n"
+        output += f"  待解决: {unresolved} 条\n\n"
+        output += "按工具分类:\n"
+        for tool, count in sorted(tool_counts.items(), key=lambda x: -x[1])[:10]:
+            output += f"  {tool}: {count} 条\n"
+
         return output
 
 

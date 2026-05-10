@@ -1,3 +1,4 @@
+import os
 import subprocess
 import json
 import logging
@@ -6,9 +7,8 @@ import urllib.request
 from .base import ToolBase
 
 MIHOMO_API = "http://127.0.0.1:9090"
-MIHOMO_SECRET = "lanagent"
-MIHOMO_CONFIG_DIR = "/home/wxp/traeproj/clash/config"
-MIHOMO_CONFIG_FILE = f"{MIHOMO_CONFIG_DIR}/config.yaml"
+MIHOMO_SECRET = os.getenv("MIHOMO_SECRET", "")
+MIHOMO_CONFIG_FILE = "/etc/mihomo/config.yaml"
 
 
 class MihomoTool(ToolBase):

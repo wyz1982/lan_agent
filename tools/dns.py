@@ -10,7 +10,7 @@ class DnsTool(ToolBase):
 
     def __init__(self):
         self.logger = logging.getLogger(__name__)
-        self.dns_server = "192.168.1.77"
+        self.dns_server = "127.0.0.1"
 
     def execute(self, action: str, domain: str = "",
                 upstream: str = "", cache_size: int = 0):

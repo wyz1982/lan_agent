@@ -19,6 +19,9 @@ from tools import (
     DnsTool,
     FirewallTool,
     ServiceTool,
+    LuckyTool,
+    ConfigVersionTool,
+    CommandTool,
 )
 from core import LLMClient, LanAgent, MemoryManager, KnowledgeManager
 
@@ -63,6 +66,9 @@ def main():
         DnsTool(),
         FirewallTool(),
         ServiceTool(),
+        LuckyTool(),
+        ConfigVersionTool(),
+        CommandTool(),
     ]
 
     llm_client = LLMClient(LLM_API_KEY, LLM_BASE_URL, LLM_MODEL)
