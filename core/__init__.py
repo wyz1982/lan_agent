@@ -6,6 +6,8 @@ from tools import ToolBase
 from .memory import MemoryManager
 from .knowledge import KnowledgeManager
 from .secure_config import SecureConfigManager, init_secure_config
+from .patrol import PatrolRunner, PATROL_PROMPT
+from .permission import PermissionManager, PermissionRequest
 
 import urllib.request
 import urllib.error
@@ -280,4 +282,4 @@ class LanAgent:
         return self._messages
 
 
-__all__ = ["LLMClient", "LanAgent", "MemoryManager", "KnowledgeManager", "SecureConfigManager", "init_secure_config"]
+__all__ = ["LLMClient", "LanAgent", "MemoryManager", "KnowledgeManager", "SecureConfigManager", "init_secure_config", "PatrolRunner", "PATROL_PROMPT", "PermissionManager", "PermissionRequest"]

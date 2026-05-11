@@ -22,7 +22,7 @@ cmd_start() {
     fi
 
     echo "启动 LanAgent REST API..."
-    nohup python3 -c "
+    nohup "$PROJECT_DIR/venv/bin/python" -c "
 import sys
 sys.path.insert(0, '$PROJECT_DIR')
 from channels.api import run_api

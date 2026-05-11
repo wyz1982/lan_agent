@@ -1,450 +1,1378 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LanAgent - 智能局域网管理助手</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-        }
-        .chat-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .chat-box {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            overflow: hidden;
-        }
-        .chat-header {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: white;
-            padding: 20px 25px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .chat-messages {
-            height: 500px;
-            overflow-y: auto;
-            padding: 25px;
-            display: flex;
-            flex-direction: column;
-        }
-        .message {
-            max-width: 80%;
-            margin-bottom: 20px;
-            animation: slideIn 0.3s ease;
-        }
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        .user-message {
-            align-self: flex-end;
-        }
-        .user-message .message-content {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 18px 18px 6px 18px;
-        }
-        .bot-message {
-            align-self: flex-start;
-        }
-        .bot-message .message-content {
-            background: #f1f3f4;
-            color: #333;
-            border-radius: 18px 18px 18px 6px;
-        }
-        .message-content {
-            padding: 14px 20px;
-            font-size: 15px;
-            line-height: 1.6;
-        }
-        .message-time {
-            font-size: 12px;
-            color: #999;
-            margin-top: 5px;
-            padding: 0 8px;
-        }
-        .user-message .message-time {
-            text-align: right;
-        }
-        .tool-call {
-            background: #e8f4fd;
-            border-left: 4px solid #3498db;
-            padding: 10px 14px;
-            margin: 8px 0;
-            border-radius: 4px;
-            font-family: monospace;
-            font-size: 13px;
-        }
-        .tool-result {
-            background: #e8f8e8;
-            border-left: 4px solid #2ecc71;
-            padding: 10px 14px;
-            margin: 8px 0;
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        .input-area {
-            padding: 20px 25px;
-            border-top: 1px solid #eee;
-            background: #fafafa;
-        }
-        .input-group {
-            display: flex;
-            gap: 12px;
-        }
-        .input-group input {
-            flex: 1;
-            border-radius: 50px;
-            padding: 14px 24px;
-            border: 2px solid #e0e0e0;
-            transition: all 0.3s;
-            font-size: 15px;
-        }
-        .input-group input:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-        .input-group button {
-            border-radius: 50px;
-            padding: 14px 32px;
-            font-weight: 600;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            color: white;
-            transition: all 0.3s;
-        }
-        .input-group button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-        .sidebar {
-            background: rgba(255, 255, 255, 0.9);
-            border-radius: 16px;
-            padding: 20px;
-        }
-        .tool-item {
-            padding: 12px 16px;
-            margin-bottom: 8px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .tool-item:hover {
-            background: #e8f4fd;
-            transform: translateX(5px);
-        }
-        .tool-item.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-        }
-        .status-online {
-            background: #d4edda;
-            color: #155724;
-        }
-        .status-online i {
-            color: #28a745;
-        }
-        .typing-indicator {
-            display: inline-flex;
-            gap: 4px;
-            padding: 10px 15px;
-            background: #f1f3f4;
-            border-radius: 18px;
-        }
-        .typing-dot {
-            width: 8px;
-            height: 8px;
-            background: #999;
-            border-radius: 50%;
-            animation: typing 1.4s infinite ease-in-out;
-        }
-        .typing-dot:nth-child(1) { animation-delay: 0s; }
-        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-        @keyframes typing {
-            0%, 100% { opacity: 0.3; }
-            50% { opacity: 1; }
-        }
-        .system-info {
-            font-size: 12px;
-            color: #666;
-            margin-top: 10px;
-        }
-        .code-block {
-            background: #1e1e1e;
-            color: #d4d4d4;
-            padding: 12px 16px;
-            border-radius: 8px;
-            font-family: monospace;
-            font-size: 13px;
-            overflow-x: auto;
-            margin: 8px 0;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 10px 0;
-        }
-        th, td {
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            text-align: left;
-            font-size: 13px;
-        }
-        th {
-            background: #f5f5f5;
-            font-weight: 600;
-        }
-        pre {
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LanAgent - 巡检日志平台</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@6.4.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@11.2.0/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/xml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/html.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/languages/css.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; margin: 0; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+
+.login-wrapper { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.login-wrapper.hidden { display: none; }
+.login-card { background: rgba(255,255,255,0.95); border-radius: 24px; padding: 48px 40px; width: 100%; max-width: 420px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3); text-align: center; }
+.login-card .logo { font-size: 48px; color: #667eea; margin-bottom: 12px; }
+.login-card h2 { font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+.login-card .subtitle { color: #888; font-size: 14px; margin-bottom: 32px; }
+.login-card .form-control { border-radius: 12px; padding: 14px 18px; border: 2px solid #e8e8e8; font-size: 15px; transition: all 0.3s; }
+.login-card .form-control:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+.login-card .btn-login { width: 100%; padding: 14px; border-radius: 12px; font-weight: 600; font-size: 16px; background: linear-gradient(135deg,#667eea,#764ba2); border: none; color: white; transition: all 0.3s; cursor: pointer; }
+.login-card .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+.login-error { color: #e74c3c; font-size: 14px; margin-top: 12px; min-height: 24px; }
+
+.app-container { display: none; }
+.app-container.visible { display: flex; flex-direction: column; height: 100vh; }
+
+.top-bar { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.top-bar .brand { color: white; font-size: 18px; font-weight: 700; }
+.top-bar .brand i { margin-right: 8px; color: #667eea; }
+.top-bar .nav-items { display: flex; align-items: center; gap: 8px; }
+.top-bar .nav-item { color: rgba(255,255,255,0.7); padding: 8px 16px; border-radius: 8px; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+.top-bar .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+.top-bar .nav-item.active { background: rgba(102,126,234,0.3); color: white; }
+.top-bar .top-right { display: flex; align-items: center; gap: 16px; }
+.top-bar .btn-logout { background: none; border: 1px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.7); padding: 6px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+.top-bar .btn-logout:hover { border-color: #e74c3c; color: #e74c3c; }
+.top-bar .user-tag { color: rgba(255,255,255,0.7); font-size: 13px; }
+.top-bar .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+.top-bar .status-dot.online { background: #2ecc71; box-shadow: 0 0 6px #2ecc71; }
+
+.main-area { flex: 1; display: flex; overflow: hidden; padding: 12px 12px 0 12px; gap: 12px; }
+
+.sidebar { width: 280px; flex-shrink: 0; background: rgba(255,255,255,0.92); border-radius: 16px 16px 0 0; padding: 16px; display: flex; flex-direction: column; overflow: hidden; }
+.sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.sidebar-header h5 { margin: 0; font-weight: 700; color: #1a1a2e; font-size: 15px; }
+.btn-patrol { padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; background: linear-gradient(135deg,#27ae60,#2ecc71); border: none; color: white; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.btn-patrol:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(39,174,96,0.3); }
+.btn-patrol:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-patrol.running { background: #f39c12; }
+
+.log-section { margin-bottom: 8px; }
+.log-section-label { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 1px; padding: 4px 8px; margin-bottom: 4px; font-weight: 600; }
+
+.log-list { flex: 1; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+.log-list::-webkit-scrollbar { width: 4px; }
+.log-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+.log-item { padding: 10px 12px; margin-bottom: 4px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all 0.15s; border: 2px solid transparent; }
+.log-item:hover { background: #f0f0ff; }
+.log-item.active { background: linear-gradient(135deg,#667eea,#764ba2); color: white; }
+.log-item .log-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; background: #eef0ff; color: #667eea; flex-shrink: 0; }
+.log-item.active .log-icon { background: rgba(255,255,255,0.2); color: white; }
+.log-item .log-icon.cold { background: #f0f0f0; color: #999; }
+.log-item .log-info { flex: 1; min-width: 0; }
+.log-item .log-date { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-item .log-meta { font-size: 11px; color: #999; }
+.log-item.active .log-meta { color: rgba(255,255,255,0.7); }
+.log-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; flex-shrink: 0; }
+.log-badge.patrolled { background: #d4edda; color: #155724; }
+.log-badge.unpatrolled { background: #fff3cd; color: #856404; }
+.log-item.active .log-badge.patrolled { background: rgba(255,255,255,0.3); color: white; }
+.log-item.active .log-badge.unpatrolled { background: rgba(255,255,255,0.3); color: white; }
+
+.sidebar-footer { padding-top: 10px; border-top: 1px solid #eee; margin-top: 8px; font-size: 12px; }
+.sidebar-footer .sys-stat { display: flex; justify-content: space-between; margin-bottom: 2px; }
+.sidebar-footer .sys-stat .lbl { color: #999; }
+.sidebar-footer .sys-stat .val { font-weight: 500; }
+
+.content-area { flex: 1; display: flex; flex-direction: column; background: rgba(255,255,255,0.92); border-radius: 16px 16px 0 0; overflow: hidden; }
+
+.content-header { padding: 16px 24px; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.content-header h4 { margin: 0; font-weight: 600; color: #1a1a2e; }
+.content-header .type-badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+.type-badge.active-badge { background: #d4edda; color: #155724; }
+.type-badge.cold-badge { background: #eee; color: #666; }
+.type-badge.no-patrol { background: #fff3cd; color: #856404; }
+
+.content-body { flex: 1; overflow-y: auto; padding: 24px; }
+.content-body::-webkit-scrollbar { width: 6px; }
+.content-body::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+.patrol-report { background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #eee; }
+.patrol-report h3 { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #1a1a2e; }
+.patrol-report .report-content { font-size: 14px; line-height: 1.7; color: #444; }
+.patrol-report .report-content :deep(h1) { font-size: 20px; font-weight: 700; margin: 16px 0 12px; }
+.patrol-report .report-content :deep(h2) { font-size: 18px; font-weight: 600; margin: 14px 0 10px; }
+.patrol-report .report-content :deep(h3) { font-size: 16px; font-weight: 600; margin: 12px 0 8px; }
+.patrol-report .report-content :deep(h4) { font-size: 14px; font-weight: 600; margin: 10px 0 6px; }
+.patrol-report .report-content :deep(p) { margin: 8px 0; }
+.patrol-report .report-content :deep(ul), .patrol-report .report-content :deep(ol) { padding-left: 24px; margin: 8px 0; }
+.patrol-report .report-content :deep(li) { margin: 4px 0; }
+.patrol-report .report-content :deep(strong) { font-weight: 600; }
+.patrol-report .report-content :deep(em) { font-style: italic; }
+.patrol-report .report-content :deep(a) { color: #667eea; text-decoration: none; }
+.patrol-report .report-content :deep(a:hover) { text-decoration: underline; }
+.patrol-report .report-content :deep(table) { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.patrol-report .report-content :deep(th), .patrol-report .report-content :deep(td) { padding: 8px 12px; border: 1px solid #ddd; text-align: left; }
+.patrol-report .report-content :deep(th) { background: #f0f0f0; font-weight: 600; }
+.patrol-report .report-content :deep(tr:nth-child(even)) { background: #f9f9f9; }
+
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; color: #bbb; }
+.empty-state i { font-size: 56px; margin-bottom: 16px; }
+.empty-state p { font-size: 16px; margin: 4px 0; }
+.empty-state .btn-run-patrol { margin-top: 24px; padding: 12px 32px; border-radius: 12px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg,#27ae60,#2ecc71); border: none; color: white; cursor: pointer; transition: all 0.2s; }
+.empty-state .btn-run-patrol:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(39,174,96,0.3); }
+
+.chat-section { margin-top: 8px; }
+.chat-section .chat-label { font-size: 12px; color: #999; margin-bottom: 12px; }
+.chat-messages { display: flex; flex-direction: column; gap: 16px; }
+.message { max-width: 85%; animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.user-msg { align-self: flex-end; }
+.user-msg .msg-bubble { background: linear-gradient(135deg,#667eea,#764ba2); color: white; border-radius: 16px 16px 4px 16px; padding: 12px 18px; font-size: 14px; line-height: 1.6; }
+.user-msg .msg-bubble :deep(a) { color: #add8e6; }
+.bot-msg { align-self: flex-start; }
+.bot-msg .msg-bubble { background: #f1f3f4; color: #333; border-radius: 16px 16px 16px 4px; padding: 12px 18px; font-size: 14px; line-height: 1.6; }
+.msg-time { font-size: 11px; color: #aaa; margin-top: 4px; padding: 0 4px; }
+.user-msg .msg-time { text-align: right; }
+
+.code-block-wrapper { position: relative; margin: 12px 0; border-radius: 8px; overflow: hidden; }
+.code-block-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #2d2d2d; color: #999; font-size: 12px; border-bottom: 1px solid #3d3d3d; }
+.code-block-header .lang-label { font-weight: 500; }
+.code-block-header .copy-btn { background: rgba(255,255,255,0.1); border: none; color: #999; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; transition: all 0.2s; }
+.code-block-header .copy-btn:hover { background: rgba(255,255,255,0.2); color: white; }
+.code-block-header .copy-btn.copied { background: #27ae60; color: white; }
+.code-block-container { background: #1e1e1e; overflow-x: auto; }
+.code-block-container pre { margin: 0; padding: 12px; overflow: visible; }
+.code-block-container pre code { font-family: 'Fira Code', 'Consolas', monospace; font-size: 13px; line-height: 1.6; }
+.code-block-lines { display: table; counter-reset: line; }
+.code-block-line { display: table-row; }
+.code-block-line::before { counter-increment: line; content: counter(line); display: table-cell; text-align: right; padding-right: 12px; color: #666; user-select: none; min-width: 40px; }
+.code-block-line code { display: table-cell; }
+
+.typing-indicator { display: inline-flex; gap: 4px; padding: 10px 16px; background: #f1f3f4; border-radius: 16px; }
+.typing-dot { width: 8px; height: 8px; background: #999; border-radius: 50%; animation: typing 1.4s infinite; }
+.typing-dot:nth-child(1) { animation-delay: 0s; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+.input-area { padding: 16px 24px; border-top: 1px solid #eee; flex-shrink: 0; }
+.input-row { display: flex; gap: 10px; }
+.input-row input { flex: 1; border-radius: 50px; padding: 12px 20px; border: 2px solid #e0e0e0; font-size: 14px; transition: all 0.3s; }
+.input-row input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+.input-row button { border-radius: 50px; padding: 12px 28px; font-weight: 600; background: linear-gradient(135deg,#667eea,#764ba2); border: none; color: white; cursor: pointer; transition: all 0.3s; }
+.input-row button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(102,126,234,0.3); }
+.input-row button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.ports-page { padding: 20px 0; }
+.ports-page h2 { font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 20px; }
+
+.ports-section { margin-bottom: 32px; }
+.ports-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.ports-section-header h3 { font-size: 16px; font-weight: 600; color: #333; margin: 0; }
+.ports-section-header .refresh-btn { background: #667eea; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.ports-section-header .refresh-btn:hover { background: #5a6fd6; }
+.ports-section-header .refresh-btn:disabled { opacity: 0.5; }
+
+.service-card { background: white; border-radius: 12px; padding: 16px; border: 1px solid #eee; transition: all 0.2s; }
+.service-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.service-card.disabled { opacity: 0.6; }
+
+.service-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.service-info h4 { font-size: 14px; font-weight: 600; color: #1a1a2e; margin: 0; }
+.service-meta { display: flex; gap: 8px; margin-top: 4px; }
+.service-meta span { font-size: 12px; color: #666; padding: 2px 6px; background: #f5f5f5; border-radius: 4px; }
+.status-badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+.status-badge.running { background: #d4edda; color: #155724; }
+.status-badge.stopped { background: #f8d7da; color: #721c24; }
+
+.service-body { display: flex; flex-wrap: gap: 12px; align-items: center; }
+.service-body .port-info { font-size: 13px; color: #666; margin-right: 16px; }
+.service-body .port-info i { margin-right: 4px; }
+
+.service-actions { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+.service-actions .action-btn { background: #f8f9fa; border: 1px solid #ddd; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; color: #666; transition: all 0.2s; }
+.service-actions .action-btn:hover { background: #e9ecef; }
+.service-actions .action-btn.primary { background: #667eea; border-color: #667eea; color: white; }
+.service-actions .action-btn.primary:hover { background: #5a6fd6; }
+
+.cpolar-card { background: linear-gradient(135deg, #667eea15, #764ba215); border: 1px solid #667eea33; }
+.cpolar-card .service-header h4 { color: #667eea; }
+
+.settings-page { max-width: 600px; }
+.settings-section { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #eee; }
+.settings-section h3 { font-size: 15px; font-weight: 600; color: #1a1a2e; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f0f0f0; }
+.settings-form-group { margin-bottom: 16px; }
+.settings-form-group label { display: block; font-size: 13px; font-weight: 500; color: #333; margin-bottom: 6px; }
+.settings-form-group input[type="number"], .settings-form-group input[type="text"] { width: 100%; padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; }
+.settings-form-group input:focus { outline: none; border-color: #667eea; }
+.settings-form-group .form-hint { font-size: 12px; color: #999; margin-top: 4px; }
+.settings-form-group select { width: 100%; padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; background: white; }
+
+.btn-settings-save { background: linear-gradient(135deg,#667eea,#764ba2); color: white; border: none; padding: 10px 24px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.btn-settings-save:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,0.3); }
+.settings-msg { font-size: 13px; margin-top: 12px; padding: 10px 14px; border-radius: 8px; }
+.settings-msg.success { background: #d4edda; color: #155724; }
+.settings-msg.error { background: #f8d7da; color: #721c24; }
+
+.modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+.modal-overlay.visible { display: flex; }
+.modal-content { background: white; border-radius: 16px; padding: 24px; width: 90%; max-width: 480px; max-height: 80vh; overflow-y: auto; }
+.modal-content h3 { font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+.modal-content .modal-body { margin-bottom: 20px; }
+.modal-content .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-content .btn-cancel { background: #f0f0f0; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+.modal-content .btn-confirm { background: #667eea; color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+
+.permission-modal { z-index: 2000; }
+.permission-modal .modal-content { max-width: 560px; }
+.permission-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.permission-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.permission-icon.high { background: #fef2f2; color: #dc2626; }
+.permission-icon.medium { background: #fffbeb; color: #d97706; }
+.permission-icon.low { background: #f0fdf4; color: #16a34a; }
+.risk-badge { font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+.risk-badge.high { background: #fef2f2; color: #dc2626; }
+.risk-badge.medium { background: #fffbeb; color: #d97706; }
+.risk-badge.low { background: #f0fdf4; color: #16a34a; }
+.permission-command { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 8px; font-family: monospace; font-size: 13px; margin: 12px 0; word-break: break-all; }
+.permission-reason { background: #f8f9fa; padding: 12px; border-radius: 8px; font-size: 13px; color: #666; }
+.permission-actions { display: flex; gap: 10px; }
+.permission-actions .btn { flex: 1; padding: 12px; border-radius: 8px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s; }
+.permission-actions .btn-deny { background: #f0f0f0; color: #666; }
+.permission-actions .btn-deny:hover { background: #e0e0e0; }
+.permission-actions .btn-allow { background: linear-gradient(135deg,#667eea,#764ba2); color: white; }
+.permission-actions .btn-allow:hover { transform: translateY(-1px); }
+
+.terminal-container { background: #1e1e1e; border-radius: 12px; overflow: hidden; font-family: 'Fira Code', 'Consolas', monospace; }
+.terminal-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #2d2d2d; }
+.terminal-dot { width: 12px; height: 12px; border-radius: 50%; }
+.terminal-dot.red { background: #ff5f56; }
+.terminal-dot.yellow { background: #ffbd2e; }
+.terminal-dot.green { background: #27ca40; }
+.terminal-title { flex: 1; text-align: center; color: #999; font-size: 12px; }
+.terminal-body { padding: 12px; min-height: 200px; max-height: 400px; overflow-y: auto; }
+.terminal-body::-webkit-scrollbar { width: 6px; }
+.terminal-body::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+.terminal-line { display: flex; gap: 8px; margin: 4px 0; font-size: 13px; line-height: 1.5; }
+.terminal-prompt { color: #4ec9b0; }
+.terminal-command { color: #d4d4d4; }
+.terminal-output { color: #ce9178; }
+.terminal-error { color: #f14c4c; }
+.terminal-success { color: #4ec9b0; }
+.terminal-input-line { display: flex; gap: 8px; margin-top: 8px; }
+.terminal-input { flex: 1; background: transparent; border: none; color: #d4d4d4; font-family: inherit; font-size: 13px; outline: none; }
+.terminal-input::placeholder { color: #555; }
+.terminal-cursor { width: 8px; height: 18px; background: #d4d4d4; animation: blink 1s infinite; }
+@keyframes blink { 0%,50%{opacity:1} 51%,100%{opacity:0} }
+.terminal-actions { display: flex; gap: 10px; padding: 10px 12px; background: #2d2d2d; border-top: 1px solid #3d3d3d; }
+.terminal-actions button { background: rgba(255,255,255,0.1); border: none; color: #999; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.terminal-actions button:hover { background: rgba(255,255,255,0.2); color: white; }
+.terminal-actions button.sudo { background: rgba(239,68,68,0.2); color: #ef4444; }
+.terminal-actions button.sudo:hover { background: rgba(239,68,68,0.3); }
+
+</style>
 </head>
 <body>
-    <div class="chat-container mt-5">
-        <div class="row">
-            <!-- 主聊天区域 -->
-            <div class="col-lg-8">
-                <div class="chat-box">
-                    <div class="chat-header">
-                        <div>
-                            <h3 class="mb-0"><i class="fa-solid fa-network-wired me-2"></i>LanAgent</h3>
-                            <div class="status-badge status-online mt-1">
-                                <i class="fa-solid fa-circle"></i> 在线
-                            </div>
-                        </div>
-                        <div class="system-info">
-                            <span>模型: deepseek-v4-flash</span>
-                        </div>
-                    </div>
-                    
-                    <div class="chat-messages" id="chat-messages">
-                        <div class="bot-message message">
-                            <div class="message-content">
-                                <i class="fa-solid fa-robot me-2"></i>您好！我是 LanAgent 智能局域网管理助手。
-                                <br>我可以帮您：
-                                <ul class="mt-2 mb-0" style="padding-left: 20px;">
-                                    <li>唤醒局域网内的设备</li>
-                                    <li>管理端口映射规则</li>
-                                    <li>扫描局域网设备</li>
-                                    <li>测试网络带宽</li>
-                                    <li>查看系统状态</li>
-                                    <li>管理 cpolar 服务</li>
-                                </ul>
-                            </div>
-                            <div class="message-time">系统</div>
-                        </div>
-                    </div>
-                    
-                    <div class="input-area">
-                        <div class="input-group">
-                            <input type="text" id="input-message" placeholder="输入您的命令，例如：唤醒 wxpserver、扫描局域网、测试网速..." 
-                                   onkeydown="if(event.keyCode==13) sendMessage()">
-                            <button onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- 侧边栏 -->
-            <div class="col-lg-4">
-                <div class="sidebar">
-                    <h5 class="mb-3"><i class="fa-solid fa-wrench me-2"></i>快捷工具</h5>
-                    <div class="tool-item" onclick="insertTool('wake_on_lan')">
-                        <i class="fa-solid fa-power-off me-2"></i> 唤醒设备
-                    </div>
-                    <div class="tool-item" onclick="insertTool('port_mapping')">
-                        <i class="fa-solid fa-network-port me-2"></i> 端口映射
-                    </div>
-                    <div class="tool-item" onclick="insertTool('network_scan')">
-                        <i class="fa-solid fa-scanner me-2"></i> 扫描网络
-                    </div>
-                    <div class="tool-item" onclick="insertTool('speed_test')">
-                        <i class="fa-solid fa-gauge-high me-2"></i> 测试网速
-                    </div>
-                    <div class="tool-item" onclick="insertTool('system_info')">
-                        <i class="fa-solid fa-server me-2"></i> 系统状态
-                    </div>
-                    <div class="tool-item" onclick="insertTool('cpolar_manage')">
-                        <i class="fa-solid fa-tunnel me-2"></i> Cpolar 管理
-                    </div>
-                    <div class="tool-item" onclick="insertTool('device_management')">
-                        <i class="fa-solid fa-database me-2"></i> 设备管理
-                    </div>
-                </div>
-                
-                <div class="sidebar mt-4">
-                    <h5 class="mb-3"><i class="fa-solid fa-info-circle me-2"></i>系统状态</h5>
-                    <div id="system-status">
-                        <div class="text-center text-muted py-4">
-                            <i class="fa-solid fa-spinner fa-spin"></i>
-                            <p class="mt-2">获取状态中...</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+
+<div class="login-wrapper" id="login-wrapper">
+  <div class="login-card">
+    <div class="logo"><i class="fa-solid fa-network-wired"></i></div>
+    <h2>LanAgent</h2>
+    <p class="subtitle">智能网络巡检日志平台</p>
+    <form onsubmit="return handleLogin(event)">
+      <div class="mb-3 text-start"><label class="form-label fw500">用户名</label>
+        <input type="text" class="form-control" id="login-username" placeholder="admin" value="admin" required></div>
+      <div class="mb-3 text-start"><label class="form-label fw500">密码</label>
+        <input type="password" class="form-control" id="login-password" placeholder="输入密码" required></div>
+      <button type="submit" class="btn-login" id="login-btn"><i class="fa-solid fa-right-to-bracket me-2"></i>登 录</button>
+      <div class="login-error" id="login-error"></div>
+    </form>
+  </div>
+</div>
+
+<div class="app-container" id="app-container">
+  <div class="top-bar">
+    <div class="brand"><i class="fa-solid fa-chart-line"></i>LanAgent 巡检日志平台</div>
+    <div class="nav-items" id="nav-items">
+      <div class="nav-item active" id="nav-logs" onclick="showPage('logs')"><i class="fa-solid fa-clipboard-list me-1"></i>日志</div>
+      <div class="nav-item" id="nav-services" onclick="showPage('services')"><i class="fa-solid fa-server me-1"></i>端口映射</div>
+      <div class="nav-item" id="nav-settings" onclick="showPage('settings')"><i class="fa-solid fa-cog me-1"></i>设置</div>
+      <div class="nav-item" id="nav-terminal" onclick="openTerminal()"><i class="fa-solid fa-terminal me-1"></i>终端</div>
+    </div>
+    <div class="top-right">
+      <span class="user-tag" id="user-tag"><span class="status-dot online"></span>admin</span>
+      <button class="btn-logout" onclick="handleLogout()">退出</button>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h5><i class="fa-solid fa-clipboard-list me-2"></i>日志列表</h5>
+        <button class="btn-patrol" id="btn-patrol" onclick="runTodayPatrol()" title="执行今日巡检"><i class="fa-solid fa-magnifying-glass me-1"></i>今日巡检</button>
+      </div>
+      <div class="log-list" id="log-list"></div>
+      <div class="sidebar-footer">
+        <div class="sys-stat"><span class="lbl">CPU</span><span class="val" id="sys-cpu">--%</span></div>
+        <div class="sys-stat"><span class="lbl">内存</span><span class="val" id="sys-mem">--</span></div>
+        <div class="sys-stat"><span class="lbl">磁盘</span><span class="val" id="sys-disk">--</span></div>
+      </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        const API_BASE = '/api';
-        const chatMessages = document.getElementById('chat-messages');
-        const inputMessage = document.getElementById('input-message');
+    <div class="content-area">
+      <div class="content-header" id="content-header">
+        <h4 id="content-title">选择一个日志查看</h4>
+        <span class="type-badge" id="content-badge" style="display:none"></span>
+      </div>
+      <div class="content-body" id="content-body">
+        <div class="empty-state" id="empty-state">
+          <i class="fa-solid fa-magnifying-glass-chart"></i>
+          <p>欢迎使用 LanAgent 巡检日志平台</p>
+          <p style="font-size:13px;color:#ccc;">点击左侧列表查看日志，或点击"今日巡检"开始今天的检查</p>
+          <button class="btn-run-patrol" onclick="runTodayPatrol()"><i class="fa-solid fa-play me-2"></i>开始今日巡检</button>
+        </div>
+      </div>
+      <div class="input-area" id="input-area" style="display:none">
+        <div class="input-row">
+          <input type="text" id="chat-input" placeholder="输入消息与 Agent 讨论..."
+                 onkeydown="if(event.keyCode==13) sendChat()">
+          <button onclick="sendChat()" id="chat-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-        function sendMessage() {
-            const message = inputMessage.value.trim();
-            if (!message) return;
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-content">
+    <h3 id="modal-title"></h3>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-confirm" id="modal-confirm-btn">确认</button>
+    </div>
+  </div>
+</div>
 
-            addMessage('user', message);
-            inputMessage.value = '';
-            
-            addTypingIndicator();
+<div class="modal-overlay permission-modal" id="permission-modal">
+  <div class="modal-content">
+    <div class="permission-header">
+      <div class="permission-icon" id="permission-icon"><i class="fa-solid fa-shield-exclamation"></i></div>
+      <div>
+        <h3>权限请求</h3>
+        <span class="risk-badge" id="risk-badge">高风险</span>
+      </div>
+    </div>
+    <div style="margin-bottom: 12px;">
+      <label style="font-size: 12px; color: #666; font-weight: 500;">要执行的命令</label>
+      <div class="permission-command" id="permission-command">sudo nginx -s reload</div>
+    </div>
+    <div style="margin-bottom: 16px;">
+      <label style="font-size: 12px; color: #666; font-weight: 500;">执行原因</label>
+      <div class="permission-reason" id="permission-reason">配置Nginx反向代理</div>
+    </div>
+    <p style="font-size: 13px; color: #999; margin-bottom: 16px;">⚠️ 此操作需要管理员权限，请确认您了解该命令的影响。</p>
+    <div class="permission-actions">
+      <button class="btn btn-deny" onclick="denyPermission()">
+        <i class="fa-solid fa-xmark me-1"></i>拒绝
+      </button>
+      <button class="btn btn-allow" onclick="allowPermission()">
+        <i class="fa-solid fa-check me-1"></i>允许
+      </button>
+    </div>
+  </div>
+</div>
 
-            fetch(`${API_BASE}/chat`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    message: message,
-                    session_id: 'web'
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                removeTypingIndicator();
-                addMessage('bot', data.response);
-            })
-            .catch(error => {
-                removeTypingIndicator();
-                addMessage('bot', `❌ 请求失败: ${error.message}`);
-            });
-        }
+<div class="modal-overlay" id="terminal-modal" style="z-index: 1500;">
+  <div class="modal-content" style="max-width: 800px; max-height: 90vh;">
+    <h3><i class="fa-solid fa-terminal me-2"></i>虚拟终端</h3>
+    <div class="terminal-container" style="margin-top: 16px;">
+      <div class="terminal-header">
+        <div class="terminal-dot red"></div>
+        <div class="terminal-dot yellow"></div>
+        <div class="terminal-dot green"></div>
+        <span class="terminal-title">LanAgent Terminal</span>
+      </div>
+      <div class="terminal-body" id="terminal-body">
+        <div class="terminal-line"><span class="terminal-success">Welcome to LanAgent Terminal</span></div>
+        <div class="terminal-line"><span class="terminal-output">You can execute commands with or without sudo privileges.</span></div>
+      </div>
+      <div class="terminal-input-line">
+        <span class="terminal-prompt">wxp@lanagent:~$</span>
+        <input type="text" class="terminal-input" id="terminal-input" placeholder="输入命令..." onkeydown="if(event.keyCode==13) executeTerminalCommand()">
+      </div>
+      <div class="terminal-actions">
+        <button onclick="executeTerminalCommand()"><i class="fa-solid fa-play"></i> 执行</button>
+        <button class="sudo" onclick="executeTerminalCommand(true)"><i class="fa-solid fa-shield"></i> sudo执行</button>
+        <button onclick="clearTerminal()"><i class="fa-solid fa-trash"></i> 清空</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-        function addMessage(role, content) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `${role}-message message`;
-            
-            const contentDiv = document.createElement('div');
-            contentDiv.className = 'message-content';
-            
-            if (role === 'user') {
-                contentDiv.innerHTML = escapeHtml(content);
-            } else {
-                contentDiv.innerHTML = formatMessage(content);
-            }
-            
-            messageDiv.appendChild(contentDiv);
-            
-            const timeDiv = document.createElement('div');
-            timeDiv.className = 'message-time';
-            const now = new Date();
-            timeDiv.textContent = now.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});
-            messageDiv.appendChild(timeDiv);
-            
-            chatMessages.appendChild(messageDiv);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
+<script>
+const API_BASE = '/api';
+let authToken = localStorage.getItem('lanagent_token') || '';
+let authUsername = localStorage.getItem('lanagent_username') || '';
+let currentDate = null;
+let currentLog = null;
+let allLogs = [];
+let currentPage = 'logs';
 
-        function addTypingIndicator() {
-            const indicator = document.createElement('div');
-            indicator.className = 'bot-message message';
-            indicator.id = 'typing-indicator';
-            
-            const typing = document.createElement('div');
-            typing.className = 'typing-indicator';
-            typing.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
-            indicator.appendChild(typing);
-            
-            chatMessages.appendChild(indicator);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
+marked.setOptions({
+  breaks: true,
+  gfm: true,
+});
 
-        function removeTypingIndicator() {
-            const indicator = document.getElementById('typing-indicator');
-            if (indicator) indicator.remove();
-        }
+function hdrs() {
+  const h = { 'Content-Type': 'application/json' };
+  if (authToken) h['Authorization'] = 'Bearer ' + authToken;
+  return h;
+}
 
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+function showLoginError(m) { document.getElementById('login-error').textContent = m; }
 
-        function formatMessage(text) {
-            text = escapeHtml(text);
-            
-            text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre class="code-block">$2</pre>');
-            
-            text = text.replace(/`([^`]+)`/g, '<code style="background:#f1f3f4;padding:2px 6px;border-radius:4px;">$1</code>');
-            
-            text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-            
-            text = text.replace(/\n/g, '<br>');
-            
-            return text;
-        }
+async function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('login-username').value.trim();
+  const p = document.getElementById('login-password').value.trim();
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 登录中...';
+  showLoginError('');
+  try {
+    const r = await fetch(API_BASE+'/auth/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d = await r.json();
+    if (!r.ok) { showLoginError(d.error||'登录失败'); btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-right-to-bracket me-2"></i>登 录'; return; }
+    authToken = d.token; authUsername = d.username;
+    localStorage.setItem('lanagent_token', authToken);
+    localStorage.setItem('lanagent_username', authUsername);
+    enterApp();
+  } catch(err) { showLoginError('网络错误: '+err.message); btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-right-to-bracket me-2"></i>登 录'; }
+}
 
-        function insertTool(toolName) {
-            const prompts = {
-                'wake_on_lan': '唤醒设备，例如：唤醒 wxpserver',
-                'port_mapping': '端口映射，例如：把 2222 端口转发到 192.168.1.74 的 22 端口',
-                'network_scan': '扫描局域网',
-                'speed_test': '测试网速',
-                'system_info': '查看系统状态',
-                'cpolar_manage': '查看 cpolar 状态',
-                'device_management': '列出已注册的设备'
-            };
-            inputMessage.value = prompts[toolName] || toolName;
-            inputMessage.focus();
-        }
+function enterApp() {
+  document.getElementById('login-wrapper').classList.add('hidden');
+  document.getElementById('app-container').classList.add('visible');
+  document.getElementById('user-tag').innerHTML = '<span class="status-dot online"></span>' + authUsername;
+  loadLogs();
+  loadSystemStatus();
+  setInterval(loadSystemStatus, 15000);
+}
 
-        function loadSystemStatus() {
-            fetch(`${API_BASE}/system-status`)
-            .then(response => response.json())
-            .then(data => {
-                const statusDiv = document.getElementById('system-status');
-                statusDiv.innerHTML = `
-                    <div class="mb-2"><strong>CPU:</strong> ${data.cpu}%</div>
-                    <div class="mb-2"><strong>内存:</strong> ${data.memory}</div>
-                    <div class="mb-2"><strong>磁盘:</strong> ${data.disk}</div>
-                    <div class="mb-2"><strong>运行时间:</strong> ${data.uptime}</div>
-                    <div class="text-xs text-muted mt-3">更新于 ${new Date().toLocaleTimeString('zh-CN')}</div>
-                `;
-            })
-            .catch(() => {});
-        }
+function handleLogout() {
+  authToken=''; authUsername=''; currentDate=null; currentLog=null;
+  localStorage.removeItem('lanagent_token');
+  localStorage.removeItem('lanagent_username');
+  document.getElementById('app-container').classList.remove('visible');
+  document.getElementById('login-wrapper').classList.remove('hidden');
+  document.getElementById('login-password').value = '';
+  showLoginError('');
+}
 
-        loadSystemStatus();
-        setInterval(loadSystemStatus, 10000);
-    </script>
+async function checkAuth() {
+  if (!authToken) return false;
+  try { const r = await fetch(API_BASE+'/auth/verify',{headers:hdrs()}); return r.ok; } catch(e) { return false; }
+}
+
+async function initApp() {
+  if (authToken && await checkAuth()) { enterApp(); }
+  else { localStorage.removeItem('lanagent_token'); localStorage.removeItem('lanagent_username'); }
+}
+
+function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-' + page).classList.add('active');
+  
+  if (page === 'logs') {
+    document.getElementById('sidebar').style.display = 'flex';
+    document.getElementById('content-header').style.display = 'flex';
+    document.getElementById('input-area').style.display = currentLog && currentLog.can_chat !== false ? 'block' : 'none';
+    loadLogs();
+  } else {
+    document.getElementById('sidebar').style.display = 'none';
+    document.getElementById('content-header').style.display = 'none';
+    document.getElementById('input-area').style.display = 'none';
+    if (page === 'services') {
+      renderServicesPage();
+    } else if (page === 'settings') {
+      renderSettingsPage();
+    }
+  }
+}
+
+async function loadLogs() {
+  try {
+    const r = await fetch(API_BASE+'/logs',{headers:hdrs()});
+    if (r.status===401) { handleLogout(); return; }
+    const d = await r.json();
+    allLogs = d.logs || [];
+    renderLogList();
+    if (currentPage === 'logs') {
+      const today = new Date().toISOString().slice(0,10);
+      const todayLog = allLogs.find(l=>l.date===today);
+      if (todayLog) { selectLog(today); }
+      else { showEmptyState(); }
+    }
+  } catch(e) { console.error(e); }
+}
+
+function renderLogList() {
+  const c = document.getElementById('log-list');
+  if (!allLogs.length) { c.innerHTML = '<div style="text-align:center;padding:20px;color:#bbb;font-size:13px;">暂无日志</div>'; return; }
+
+  const active = allLogs.filter(l=>l.type==='active');
+  const cold = allLogs.filter(l=>l.type==='cold');
+
+  let html = '';
+  if (active.length) {
+    html += '<div class="log-section-label">📋 活跃日志</div>';
+    active.forEach(l => {
+      const isToday = l.date === new Date().toISOString().slice(0,10);
+      const isActive = l.date === currentDate;
+      const hasReport = !!l.patrol_report;
+      html += `<div class="log-item ${isActive?'active':''}" onclick="selectLogById('${l.date}')">
+        <div class="log-icon"><i class="fa-solid ${isToday?'fa-calendar-check':'fa-calendar-day'}"></i></div>
+        <div class="log-info">
+          <div class="log-date">${l.title||l.date}</div>
+          <div class="log-meta">${l.message_count||0} 条消息</div>
+        </div>
+        <span class="log-badge ${hasReport?'patrolled':'unpatrolled'}">${hasReport?'已巡检':'待巡检'}</span>
+      </div>`;
+    });
+  }
+  if (cold.length) {
+    html += '<div class="log-section-label" style="margin-top:8px;">📁 历史日志</div>';
+    cold.forEach(l => {
+      const isActive = l.date === currentDate;
+      html += `<div class="log-item ${isActive?'active':''}" onclick="selectLogById('${l.date}')">
+        <div class="log-icon cold"><i class="fa-solid fa-box-archive"></i></div>
+        <div class="log-info">
+          <div class="log-date">${l.title||l.date}</div>
+          <div class="log-meta">只读</div>
+        </div>
+      </div>`;
+    });
+  }
+  c.innerHTML = html;
+}
+
+function selectLogById(dateStr) { 
+  if (currentPage !== 'logs') {
+    showPage('logs');
+    setTimeout(() => {
+      const l = allLogs.find(x=>x.date===dateStr);
+      if(l) selectLog(l);
+    }, 100);
+  } else {
+    const l = allLogs.find(x=>x.date===dateStr);
+    if(l) selectLog(l);
+  }
+}
+
+async function selectLog(log) {
+  currentDate = log.date;
+  try {
+    const r = await fetch(API_BASE+'/logs/'+log.date,{headers:hdrs()});
+    if (r.status===401) { handleLogout(); return; }
+    if (!r.ok) return;
+    currentLog = await r.json();
+    renderLogDetail();
+    renderLogList();
+  } catch(e) { console.error(e); }
+}
+
+function renderLogDetail() {
+  if (!currentLog) return;
+  const header = document.getElementById('content-header');
+  const body = document.getElementById('content-body');
+  const inputArea = document.getElementById('input-area');
+
+  document.getElementById('content-title').textContent = currentLog.title || currentLog.date;
+  const badge = document.getElementById('content-badge');
+  badge.style.display = 'inline-block';
+  if (currentLog.can_chat === false) {
+    badge.className = 'type-badge cold-badge'; badge.textContent = '历史日志';
+  } else if (currentLog.patrol_report) {
+    badge.className = 'type-badge active-badge'; badge.textContent = '已巡检';
+  } else {
+    badge.className = 'type-badge no-patrol'; badge.textContent = '待巡检';
+  }
+
+  let html = '';
+  if (currentLog.patrol_report) {
+    html += `<div class="patrol-report">
+      <h3><i class="fa-solid fa-clipboard-check me-2" style="color:#27ae60;"></i>巡检报告</h3>
+      <div class="report-content">${renderMarkdown(currentLog.patrol_report)}</div>
+    </div>`;
+  } else if (currentLog.can_chat !== false) {
+    html += `<div class="empty-state">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <p>今日尚未执行巡检</p>
+      <button class="btn-run-patrol" onclick="runTodayPatrol()"><i class="fa-solid fa-play me-2"></i>开始巡检</button>
+    </div>`;
+  }
+
+  if (currentLog.can_chat === false) {
+    html += `<div class="patrol-report" style="background:#fafafa;">
+      <h3><i class="fa-solid fa-archive me-2" style="color:#999;"></i>归档摘要</h3>
+      <div class="report-content">${renderMarkdown(currentLog.summary||currentLog.patrol_report||'已归档为历史日志')}</div>
+    </div>`;
+  } else {
+    const msgs = currentLog.messages || [];
+    if (msgs.length > 0) {
+      html += '<div class="chat-section"><div class="chat-label">对话记录</div><div class="chat-messages">';
+      msgs.forEach(m => {
+        if (m.role==='user') html += `<div class="message user-msg"><div class="msg-bubble">${escHtml(m.content||'')}</div></div>`;
+        else if (m.role==='assistant') html += `<div class="message bot-msg"><div class="msg-bubble">${renderMarkdown(m.content||'')}</div></div>`;
+      });
+      html += '</div></div>';
+    }
+  }
+
+  body.innerHTML = html;
+  inputArea.style.display = (currentLog.can_chat !== false) ? 'block' : 'none';
+  body.scrollTop = body.scrollHeight;
+}
+
+function showEmptyState() {
+  currentLog = null; currentDate = null;
+  document.getElementById('content-title').textContent = '选择一个日志查看';
+  document.getElementById('content-badge').style.display = 'none';
+  document.getElementById('content-body').innerHTML = `
+    <div class="empty-state">
+      <i class="fa-solid fa-magnifying-glass-chart"></i>
+      <p>欢迎使用 LanAgent 巡检日志平台</p>
+      <p style="font-size:13px;color:#ccc;">点击左侧列表查看日志，或点击"今日巡检"开始今天的检查</p>
+      <button class="btn-run-patrol" onclick="runTodayPatrol()"><i class="fa-solid fa-play me-2"></i>开始今日巡检</button>
+    </div>`;
+  document.getElementById('input-area').style.display = 'none';
+  renderLogList();
+}
+
+async function runTodayPatrol() {
+  const btn = document.getElementById('btn-patrol');
+  if (btn.disabled) return;
+  btn.disabled = true; btn.classList.add('running');
+  btn.innerHTML = '<span class="spinner"></span> 巡检中...';
+  const today = new Date().toISOString().slice(0,10);
+  try {
+    const r = await fetch(API_BASE+'/logs/'+today+'/patrol',{method:'POST',headers:hdrs()});
+    if (r.status===401) { handleLogout(); return; }
+    const d = await r.json();
+    if (d.message === '今日已执行过巡检') {
+    }
+    await loadLogs();
+    if (d.session_id) selectLogById(d.session_id);
+  } catch(e) { console.error(e); }
+  btn.disabled = false; btn.classList.remove('running');
+  btn.innerHTML = '<i class="fa-solid fa-magnifying-glass me-1"></i>今日巡检';
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg || !currentDate) return;
+  input.value = '';
+  const btn = document.getElementById('chat-send-btn');
+  btn.disabled = true;
+
+  const body = document.getElementById('content-body');
+  body.innerHTML += `<div class="chat-section"><div class="chat-messages">
+    <div class="message user-msg"><div class="msg-bubble">${escHtml(msg)}</div></div>
+    <div class="message bot-msg" id="typing-msg"><div class="typing-indicator"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div>
+  </div></div>`;
+  body.scrollTop = body.scrollHeight;
+
+  try {
+    const r = await fetch(API_BASE+'/logs/'+currentDate+'/chat',{method:'POST',headers:hdrs(),body:JSON.stringify({message:msg})});
+    if (r.status===401) { handleLogout(); return; }
+    if (r.status===403) { alert('该日志已转为冷数据，不能继续对话'); await loadLogs(); selectLogById(currentDate); return; }
+    const d = await r.json();
+    const typing = document.getElementById('typing-msg');
+    if (typing) typing.outerHTML = `<div class="message bot-msg"><div class="msg-bubble">${renderMarkdown(d.response||'')}</div></div>`;
+    body.scrollTop = body.scrollHeight;
+    await loadLogs();
+  } catch(e) {
+    const typing = document.getElementById('typing-msg');
+    if (typing) typing.outerHTML = `<div class="message bot-msg"><div class="msg-bubble">❌ 请求失败: ${escHtml(e.message)}</div></div>`;
+  }
+  btn.disabled = false;
+  document.getElementById('chat-input').focus();
+}
+
+function escHtml(s) { 
+  const d=document.createElement('div'); 
+  d.textContent=s; 
+  return d.innerHTML; 
+}
+
+function renderMarkdown(text) {
+  if (!text) return '';
+  
+  let html = marked.parse(text);
+  
+  html = html.replace(/<pre><code(?: class="language-(\w+)")?>([\s\S]*?)<\/code><\/pre>/g, (match, lang, code) => {
+    lang = lang || 'text';
+    
+    try {
+      code = decodeHtmlEntities(code);
+      code = code.replace(/^\n/, '').replace(/\n$/, '');
+      
+      const highlighted = hljs.highlight(code, { language: lang }).value;
+      
+      const lines = highlighted.split('\n');
+      const numberedLines = lines.map(line => {
+        return `<div class="code-block-line"><code>${line || '&nbsp;'}</code></div>`;
+      }).join('');
+      
+      return `
+        <div class="code-block-wrapper">
+          <div class="code-block-header">
+            <span class="lang-label">${lang}</span>
+            <button class="copy-btn" onclick="copyCode(this)" data-code="${encodeURIComponent(code)}">
+              <i class="fa-solid fa-copy"></i> 复制
+            </button>
+          </div>
+          <div class="code-block-container">
+            <pre class="code-block-lines">${numberedLines}</pre>
+          </div>
+        </div>`;
+    } catch (e) {
+      const lines = code.split('\n');
+      const escapedLines = lines.map(line => {
+        const escaped = escHtml(line);
+        return `<div class="code-block-line"><code>${escaped || '&nbsp;'}</code></div>`;
+      }).join('');
+      
+      return `
+        <div class="code-block-wrapper">
+          <div class="code-block-header">
+            <span class="lang-label">${lang}</span>
+            <button class="copy-btn" onclick="copyCode(this)" data-code="${encodeURIComponent(code)}">
+              <i class="fa-solid fa-copy"></i> 复制
+            </button>
+          </div>
+          <div class="code-block-container">
+            <pre class="code-block-lines">${escapedLines}</pre>
+          </div>
+        </div>`;
+    }
+  });
+  
+  return html;
+}
+
+function decodeHtmlEntities(text) {
+  const entities = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'"
+  };
+  return text.replace(/&[\w#]+;/g, match => entities[match] || match);
+}
+
+async function copyCode(btn) {
+  const code = decodeURIComponent(btn.getAttribute('data-code'));
+  try {
+    await navigator.clipboard.writeText(code);
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> 已复制';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<i class="fa-solid fa-copy"></i> 复制';
+    }, 2000);
+  } catch (e) {
+    console.error('复制失败:', e);
+  }
+}
+
+async function loadSystemStatus() {
+  try {
+    const r = await fetch(API_BASE+'/system-status',{headers:hdrs()});
+    if (r.status===401) return;
+    const d = await r.json();
+    document.getElementById('sys-cpu').textContent = d.cpu + '%';
+    document.getElementById('sys-mem').textContent = d.memory;
+    document.getElementById('sys-disk').textContent = d.disk;
+  } catch(e) {}
+}
+
+async function loadServicesData() {
+  try {
+    const r = await fetch(API_BASE+'/services/ports',{headers:hdrs()});
+    if (r.status === 401) { handleLogout(); return null; }
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    console.error('加载服务数据失败:', e);
+    return null;
+  }
+}
+
+function renderServicesPage() {
+  loadServicesData().then(data => {
+    const body = document.getElementById('content-body');
+    if (!data) {
+      body.innerHTML = '<div class="empty-state"><i class="fa-solid fa-server"></i><p>无法加载服务数据</p></div>';
+      return;
+    }
+
+    let html = '<div class="ports-page">';
+    
+    html += `
+      <div class="ports-section">
+        <div class="ports-section-header">
+          <h3><i class="fa-solid fa-server me-2" style="color:#667eea;"></i>本地服务</h3>
+          <button class="refresh-btn" id="refresh-services" onclick="renderServicesPage()">
+            <i class="fa-solid fa-refresh"></i> 刷新
+          </button>
+        </div>
+        <div class="row row-cols-1 row-cols-md-2 gap-3">
+    `;
+    
+    data.services.forEach(svc => {
+      html += `
+        <div class="service-card ${!svc.running ? 'disabled' : ''}">
+          <div class="service-header">
+            <div class="service-info">
+              <h4>${svc.name}</h4>
+              <div class="service-meta">
+                <span>${svc.protocol}</span>
+                <span>端口 ${svc.port}</span>
+              </div>
+            </div>
+            <span class="status-badge ${svc.running ? 'running' : 'stopped'}">
+              ${svc.running ? '运行中' : '已停止'}
+            </span>
+          </div>
+          <div class="service-body">
+            ${svc.url ? `<div class="port-info"><i class="fa-solid fa-link"></i> ${svc.url}</div>` : ''}
+          </div>
+          <div class="service-actions">
+            ${svc.url && svc.running ? `
+              <button class="action-btn primary" onclick="openService('${svc.url}')">
+                <i class="fa-solid fa-external-link"></i> 访问
+              </button>
+            ` : ''}
+            <button class="action-btn" onclick="showServiceDetail(${JSON.stringify(svc)})">
+              <i class="fa-solid fa-info-circle"></i> 详情
+            </button>
+          </div>
+        </div>
+      `;
+    });
+    
+    html += '</div></div>';
+
+    if (data.cpolar_tunnels && data.cpolar_tunnels.length > 0) {
+      html += `
+        <div class="ports-section">
+          <div class="ports-section-header">
+            <h3><i class="fa-solid fa-network-wired me-2" style="color:#764ba2;"></i>Cpolar 隧道</h3>
+          </div>
+          <div class="row row-cols-1 row-cols-md-2 gap-3">
+      `;
+      
+      data.cpolar_tunnels.forEach(tunnel => {
+        html += `
+          <div class="service-card cpolar-card">
+            <div class="service-header">
+              <div class="service-info">
+                <h4>${tunnel.name || '未命名隧道'}</h4>
+                <div class="service-meta">
+                  <span>${tunnel.proto}</span>
+                </div>
+              </div>
+              <span class="status-badge running">在线</span>
+            </div>
+            <div class="service-body">
+              ${tunnel.public_url ? `
+                <div class="port-info" style="word-break: break-all;">
+                  <i class="fa-solid fa-globe"></i> ${tunnel.public_url}
+                </div>
+              ` : ''}
+            </div>
+            <div class="service-actions">
+              ${tunnel.public_url ? `
+                <button class="action-btn primary" onclick="openService('${tunnel.public_url}')">
+                  <i class="fa-solid fa-external-link"></i> 访问
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div></div>';
+    }
+
+    if (data.nginx_sites && data.nginx_sites.length > 0) {
+      html += `
+        <div class="ports-section">
+          <div class="ports-section-header">
+            <h3><i class="fa-solid fa-globe me-2" style="color:#27ae60;"></i>Nginx 站点</h3>
+          </div>
+          <div class="row row-cols-1 row-cols-md-2 gap-3">
+      `;
+      
+      data.nginx_sites.forEach(site => {
+        html += `
+          <div class="service-card">
+            <div class="service-header">
+              <div class="service-info">
+                <h4>${site.name}</h4>
+                <div class="service-meta">
+                  ${site.ports.map(p => `<span>端口 ${p}</span>`).join('')}
+                </div>
+              </div>
+              <span class="status-badge running">已配置</span>
+            </div>
+            <div class="service-body">
+              ${site.proxy_to ? `<div class="port-info"><i class="fa-solid fa-arrow-right"></i> 代理至 ${site.proxy_to}</div>` : ''}
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div></div>';
+    }
+
+    if (data.iptables_rules && data.iptables_rules.length > 0) {
+      html += `
+        <div class="ports-section">
+          <div class="ports-section-header">
+            <h3><i class="fa-solid fa-shield-halved me-2" style="color:#f39c12;"></i>iptables DNAT 规则</h3>
+          </div>
+          <div class="row row-cols-1 row-cols-md-2 gap-3">
+      `;
+      
+      data.iptables_rules.forEach((rule, idx) => {
+        html += `
+          <div class="service-card">
+            <div class="service-header">
+              <div class="service-info">
+                <h4>规则 ${idx + 1}</h4>
+                <div class="service-meta">
+                  <span>${rule.protocol.toUpperCase()}</span>
+                </div>
+              </div>
+              <span class="status-badge running">已启用</span>
+            </div>
+            <div class="service-body">
+              <div class="port-info"><i class="fa-solid fa-inbox"></i> 外部端口: ${rule.local_port}</div>
+              <div class="port-info"><i class="fa-solid fa-outbox"></i> 目标: ${rule.target_ip}:${rule.target_port}</div>
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div></div>';
+    }
+
+    html += '</div>';
+    body.innerHTML = html;
+  });
+}
+
+function openService(url) {
+  window.open(url, '_blank');
+}
+
+function showServiceDetail(svc) {
+  document.getElementById('modal-title').textContent = svc.name || '服务详情';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="font-size:13px;color:#666;">
+      <p><strong>服务名称:</strong> ${svc.name}</p>
+      <p><strong>协议:</strong> ${svc.protocol || '-'}</p>
+      <p><strong>端口:</strong> ${svc.port || '-'}</p>
+      <p><strong>状态:</strong> ${svc.running ? '运行中' : '已停止'}</p>
+      ${svc.url ? `<p><strong>访问地址:</strong> <a href="${svc.url}" target="_blank">${svc.url}</a></p>` : ''}
+    </div>
+  `;
+  document.getElementById('modal-confirm-btn').textContent = '关闭';
+  document.getElementById('modal-confirm-btn').onclick = closeModal;
+  document.getElementById('modal-overlay').classList.add('visible');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('visible');
+}
+
+async function renderSettingsPage() {
+  const body = document.getElementById('content-body');
+  
+  body.innerHTML = '<div class="empty-state"><i class="fa-solid fa-cog"></i><p>加载设置中...</p></div>';
+  
+  try {
+    const r = await fetch(API_BASE+'/settings', { headers: hdrs() });
+    if (r.status === 401) { handleLogout(); return; }
+    const d = await r.json();
+    const settings = d.settings || {};
+    
+    const contextLength = settings.max_context_tokens || 8192;
+    const maxSteps = settings.max_steps || 10;
+    const coldDataDays = settings.cold_data_days || 7;
+    const autoPatrol = localStorage.getItem('lanagent_auto_patrol') || 'false';
+    
+    body.innerHTML = `
+      <div class="settings-page">
+        <div class="settings-section">
+          <h3><i class="fa-solid fa-cog me-2"></i>Agent 设置</h3>
+          <div class="settings-form-group">
+            <label for="context-length">上下文长度 (tokens)</label>
+            <input type="number" id="context-length" value="${contextLength}" min="1024" max="65536">
+            <div class="form-hint">设置 Agent 对话上下文的最大 token 数量，较大的值会消耗更多资源</div>
+          </div>
+          <div class="settings-form-group">
+            <label for="max-steps">最大思考步数</label>
+            <input type="number" id="max-steps" value="${maxSteps}" min="1" max="50">
+            <div class="form-hint">设置 Agent 执行任务时的最大思考步数</div>
+          </div>
+          <div class="settings-form-group">
+            <label for="cold-days">冷数据周期 (天)</label>
+            <input type="number" id="cold-days" value="${coldDataDays}" min="1" max="30" disabled>
+            <div class="form-hint">日志转为只读冷数据的天数（当前为只读配置）</div>
+          </div>
+          <div class="settings-form-group">
+            <label for="auto-patrol">自动巡检</label>
+            <select id="auto-patrol">
+              <option value="false" ${autoPatrol === 'false' ? 'selected' : ''}>关闭</option>
+              <option value="true" ${autoPatrol === 'true' ? 'selected' : ''}>开启</option>
+            </select>
+            <div class="form-hint">开启后，每天自动执行网络巡检任务</div>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <h3><i class="fa-solid fa-shield me-2"></i>安全设置</h3>
+          <div class="settings-form-group">
+            <label>会话超时</label>
+            <div style="padding:10px 14px; background:#f8f9fa; border-radius:8px; color:#666;">
+              登录会话有效期: ${settings.jwt_expire_minutes || 120} 分钟
+            </div>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <h3><i class="fa-solid fa-info-circle me-2"></i>关于</h3>
+          <div style="padding:10px 14px; background:#f8f9fa; border-radius:8px; color:#666;">
+            <p><strong>版本:</strong> 1.0.0</p>
+            <p><strong>服务:</strong> LanAgent 智能网络巡检平台</p>
+            <p><strong>描述:</strong> 基于大语言模型的智能网络管理助手</p>
+          </div>
+        </div>
+        
+        <button class="btn-settings-save" onclick="saveSettings()">
+          <i class="fa-solid fa-save me-2"></i>保存设置
+        </button>
+        <div id="settings-msg"></div>
+      </div>
+    `;
+  } catch (e) {
+    console.error('加载设置失败:', e);
+    body.innerHTML = '<div class="empty-state"><i class="fa-solid fa-cog"></i><p>加载设置失败</p></div>';
+  }
+}
+
+async function saveSettings() {
+  const contextLength = parseInt(document.getElementById('context-length').value);
+  const maxSteps = parseInt(document.getElementById('max-steps').value);
+  const autoPatrol = document.getElementById('auto-patrol').value;
+  
+  const msgEl = document.getElementById('settings-msg');
+  
+  if (isNaN(contextLength) || contextLength < 1024 || contextLength > 65536) {
+    msgEl.className = 'settings-msg error';
+    msgEl.textContent = '上下文长度必须在 1024-65536 之间';
+    return;
+  }
+  
+  if (isNaN(maxSteps) || maxSteps < 1 || maxSteps > 50) {
+    msgEl.className = 'settings-msg error';
+    msgEl.textContent = '最大思考步数必须在 1-50 之间';
+    return;
+  }
+  
+  try {
+    const r = await fetch(API_BASE+'/settings', {
+      method: 'PUT',
+      headers: hdrs(),
+      body: JSON.stringify({
+        max_context_tokens: contextLength,
+        max_steps: maxSteps,
+      })
+    });
+    
+    if (r.status === 401) { handleLogout(); return; }
+    
+    const d = await r.json();
+    
+    localStorage.setItem('lanagent_context_length', contextLength.toString());
+    localStorage.setItem('lanagent_auto_patrol', autoPatrol);
+    
+    msgEl.className = 'settings-msg success';
+    msgEl.textContent = d.message || '设置已保存';
+  } catch (e) {
+    msgEl.className = 'settings-msg error';
+    msgEl.textContent = '保存失败: ' + e.message;
+  }
+  
+  setTimeout(() => {
+    msgEl.textContent = '';
+    msgEl.className = '';
+  }, 3000);
+}
+
+let currentPermissionRequest = null;
+
+function openPermissionModal(request) {
+  currentPermissionRequest = request;
+  
+  const icon = document.getElementById('permission-icon');
+  const badge = document.getElementById('risk-badge');
+  const command = document.getElementById('permission-command');
+  const reason = document.getElementById('permission-reason');
+  
+  icon.className = 'permission-icon ' + request.risk_level;
+  badge.className = 'risk-badge ' + request.risk_level;
+  
+  const riskLabels = { high: '高风险', medium: '中风险', low: '低风险' };
+  badge.textContent = riskLabels[request.risk_level] || request.risk_level;
+  command.textContent = request.command;
+  reason.textContent = request.reason || '未提供';
+  
+  document.getElementById('permission-modal').classList.add('visible');
+}
+
+function closePermissionModal() {
+  document.getElementById('permission-modal').classList.remove('visible');
+  currentPermissionRequest = null;
+}
+
+async function allowPermission() {
+  if (!currentPermissionRequest) return;
+  
+  const requestId = currentPermissionRequest.request_id;
+  
+  try {
+    const r = await fetch(API_BASE + '/permissions/' + requestId, {
+      method: 'PUT',
+      headers: hdrs(),
+      body: JSON.stringify({ action: 'approve' })
+    });
+    
+    if (r.status === 401) { handleLogout(); return; }
+    
+    const d = await r.json();
+    if (d.message === '权限请求已批准') {
+      const execR = await fetch(API_BASE + '/permissions/' + requestId + '/execute', {
+        method: 'POST',
+        headers: hdrs()
+      });
+      
+      const execD = await execR.json();
+      closePermissionModal();
+      
+      if (currentPage === 'logs' && currentLog) {
+        const body = document.getElementById('content-body');
+        body.innerHTML += `
+          <div class="chat-section"><div class="chat-messages">
+            <div class="message bot-msg"><div class="msg-bubble">
+              <p>✅ 权限已批准并执行命令:</p>
+              <pre style="background:#1e1e1e;color:#d4d4d4;padding:10px;border-radius:6px;margin:8px 0;">${escHtml(currentPermissionRequest.command)}</pre>
+              <p>执行结果:</p>
+              <pre style="background:#1e1e1e;color:${execD.success ? '#4ec9b0' : '#f14c4c'};padding:10px;border-radius:6px;margin:8px 0;">${escHtml(execD.output || execD.error)}</pre>
+            </div></div>
+          </div></div>`;
+        body.scrollTop = body.scrollHeight;
+      }
+      
+      showNotification('命令执行完成', execD.success ? 'success' : 'error');
+    }
+  } catch (e) {
+    console.error('权限处理失败:', e);
+    showNotification('权限处理失败: ' + e.message, 'error');
+  }
+}
+
+async function denyPermission() {
+  if (!currentPermissionRequest) return;
+  
+  const requestId = currentPermissionRequest.request_id;
+  
+  try {
+    const r = await fetch(API_BASE + '/permissions/' + requestId, {
+      method: 'PUT',
+      headers: hdrs(),
+      body: JSON.stringify({ action: 'reject' })
+    });
+    
+    if (r.status === 401) { handleLogout(); return; }
+    
+    closePermissionModal();
+    showNotification('权限请求已拒绝', 'info');
+  } catch (e) {
+    console.error('权限拒绝失败:', e);
+  }
+}
+
+function showNotification(message, type = 'info') {
+  const notification = document.createElement('div');
+  notification.style.cssText = `
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    color: white;
+    font-size: 13px;
+    z-index: 3000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  `;
+  
+  const colors = {
+    success: '#27ae60',
+    error: '#e74c3c',
+    info: '#667eea',
+    warning: '#f39c12'
+  };
+  
+  notification.style.background = colors[type] || colors.info;
+  notification.textContent = message;
+  document.body.appendChild(notification);
+  
+  setTimeout(() => {
+    notification.style.opacity = '0';
+    notification.style.transition = 'opacity 0.3s';
+    setTimeout(() => notification.remove(), 300);
+  }, 3000);
+}
+
+function openTerminal() {
+  document.getElementById('terminal-modal').classList.add('visible');
+  document.getElementById('terminal-input').focus();
+}
+
+function closeTerminal() {
+  document.getElementById('terminal-modal').classList.remove('visible');
+}
+
+function clearTerminal() {
+  document.getElementById('terminal-body').innerHTML = `
+    <div class="terminal-line"><span class="terminal-success">Welcome to LanAgent Terminal</span></div>
+    <div class="terminal-line"><span class="terminal-output">You can execute commands with or without sudo privileges.</span></div>
+  `;
+}
+
+async function executeTerminalCommand(useSudo = false) {
+  const input = document.getElementById('terminal-input');
+  const command = input.value.trim();
+  if (!command) return;
+  
+  input.value = '';
+  
+  const body = document.getElementById('terminal-body');
+  const prompt = useSudo ? 'wxp@lanagent:~$ sudo ' : 'wxp@lanagent:~$ ';
+  
+  body.innerHTML += `<div class="terminal-line"><span class="terminal-prompt">${prompt}</span><span class="terminal-command">${escHtml(command)}</span></div>`;
+  body.scrollTop = body.scrollHeight;
+  
+  try {
+    const r = await fetch(API_BASE + '/terminal/execute', {
+      method: 'POST',
+      headers: hdrs(),
+      body: JSON.stringify({
+        command: command,
+        sudo: useSudo,
+        timeout: 60
+      })
+    });
+    
+    if (r.status === 401) { handleLogout(); return; }
+    
+    const d = await r.json();
+    
+    if (d.stdout) {
+      const lines = d.stdout.split('\n');
+      lines.forEach(line => {
+        body.innerHTML += `<div class="terminal-line"><span class="terminal-output">${escHtml(line)}</span></div>`;
+      });
+    }
+    
+    if (d.stderr) {
+      const lines = d.stderr.split('\n');
+      lines.forEach(line => {
+        body.innerHTML += `<div class="terminal-line"><span class="terminal-error">${escHtml(line)}</span></div>`;
+      });
+    }
+    
+    if (!d.stdout && !d.stderr) {
+      body.innerHTML += `<div class="terminal-line"><span class="${d.success ? 'terminal-success' : 'terminal-error'}">${d.success ? '命令执行成功，无输出' : '命令执行失败'}</span></div>`;
+    }
+  } catch (e) {
+    body.innerHTML += `<div class="terminal-line"><span class="terminal-error">执行失败: ${escHtml(e.message)}</span></div>`;
+  }
+  
+  body.scrollTop = body.scrollHeight;
+}
+
+async function checkPendingPermissions() {
+  if (!authToken) return;
+  
+  try {
+    const r = await fetch(API_BASE + '/permissions/pending', { headers: hdrs() });
+    if (r.status === 401) return;
+    
+    const d = await r.json();
+    if (d.requests && d.requests.length > 0) {
+      openPermissionModal(d.requests[0]);
+    }
+  } catch (e) {
+    console.error('检查权限请求失败:', e);
+  }
+}
+
+async function createPermissionRequest(command, reason = '') {
+  try {
+    const r = await fetch(API_BASE + '/permissions/request', {
+      method: 'POST',
+      headers: hdrs(),
+      body: JSON.stringify({
+        command: command,
+        session_id: currentDate || 'default',
+        reason: reason
+      })
+    });
+    
+    if (r.status === 401) { handleLogout(); return null; }
+    
+    const d = await r.json();
+    if (d.request_id) {
+      showNotification('权限请求已创建，请等待用户确认', 'info');
+      return d.request_id;
+    }
+    return null;
+  } catch (e) {
+    console.error('创建权限请求失败:', e);
+    return null;
+  }
+}
+
+initApp();
+
+setInterval(checkPendingPermissions, 5000);
+</script>
 </body>
 </html>

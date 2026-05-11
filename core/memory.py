@@ -51,6 +51,43 @@ class MemoryManager:
     def list_sessions(self) -> List[str]:
         return list(self._sessions.keys())
 
+    def compress_session(self, session_id: str) -> Optional[dict]:
+        messages = self._sessions.get(session_id, [])
+        if not messages:
+            return None
+
+        patrol_report = ""
+        user_messages = []
+        assistant_messages = []
+
+        for msg in messages:
+            content = msg.get("content", "")
+            role = msg.get("role", "")
+            if role == "user":
+                user_messages.append(content)
+            elif role == "assistant":
+                assistant_messages.append(content)
+                if "巡检" in content or "检查" in content:
+                    patrol_report = content[:2000]
+
+        user_summary = "；".join(user_messages[-5:])[:500] if user_messages else "无对话"
+        assistant_summary = "；".join(assistant_messages[-5:])[:500] if assistant_messages else "无回复"
+
+        summary_parts = []
+        if patrol_report:
+            summary_parts.append(f"[巡检报告]{patrol_report[:300]}")
+        summary_parts.append(f"[用户对话]{user_summary}")
+        summary_parts.append(f"[助手建议]{assistant_summary}")
+
+        return {
+            "patrol_report": patrol_report,
+            "user_summary": user_summary,
+            "assistant_summary": assistant_summary,
+            "compressed_summary": "\n".join(summary_parts),
+            "message_count": len(messages),
+            "compressed_at": datetime.now().isoformat(),
+        }
+
     def _prune(self, session_id: str):
         messages = self._sessions.get(session_id)
         if not messages:

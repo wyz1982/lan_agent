@@ -5,12 +5,17 @@
 ## 功能特性
 
 - 🤖 **AI 驱动** - 基于 DeepSeek LLM 的智能交互
+- 🔐 **身份认证** - JWT Token 认证，安全可靠的访问控制
+- 📝 **日志管理** - 按日期自动创建对话，网络巡检自动生成简报
 - 🛡️ **沙箱安全** - 命令执行在 Firejail 隔离环境中
+- 🔑 **权限管理** - 智能权限请求机制，用户可控的高权限操作
 - 📡 **网络管理** - Mihomo 代理、DNSmasq、Lucky 内网穿透
+- 🔌 **端口映射** - 聚合展示 iptables、cpolar、Nginx 等端口映射信息
 - 📊 **系统监控** - 实时系统状态、网络诊断、性能分析
 - 📚 **自我学习** - 错误记录、解决方案积累
-- 🌐 **Web UI** - 美观的图形化界面
+- 🌐 **Web UI** - 美观的图形化界面，支持 Markdown 完整渲染
 - 🔌 **API 接口** - 完整的 RESTful API
+- 🚀 **自动启动** - 支持登录自动启动和开机自启动
 
 ## 系统架构
 
@@ -132,6 +137,75 @@ cd /home/wxp/lan_agent
 
 访问 http://127.0.0.1:5000 查看 Web UI。
 
+**默认登录凭据：**
+- 用户名: `admin`
+- 密码: `lanagent123`
+
+### 5. 自动启动配置
+
+系统已配置登录自动启动功能，每次登录时会自动检查并启动 LanAgent 服务。
+
+**手动管理服务：**
+```bash
+# 启动服务
+bash scripts/start-api.sh start
+
+# 停止服务
+bash scripts/start-api.sh stop
+
+# 重启服务
+bash scripts/start-api.sh restart
+
+# 查看服务状态
+bash scripts/start-api.sh status
+```
+
+**查看服务健康状态：**
+```bash
+curl http://localhost:5000/health
+```
+
+## Web UI 功能
+
+### 日志模式
+
+系统采用日志模式管理对话，每天自动创建一个会话：
+
+- **自动创建**: 每天系统自动创建新的对话会话
+- **网络巡检**: 新会话创建时自动触发网络巡检，生成系统简报
+- **活跃期**: 会话创建后 7 天内保持活跃状态，可正常对话
+- **冷数据**: 7 天后转为只读模式，可查看和引用历史记录
+- **快速访问**: 侧边栏展示所有历史日志，支持快速切换
+
+### 权限管理
+
+当 Agent 需要执行高权限操作（如 `sudo` 命令）时：
+
+1. **请求提示**: 页面弹出权限请求对话框
+2. **风险评估**: 自动识别命令风险等级（高/中/低）
+3. **用户授权**: 用户可以批准或拒绝执行
+4. **虚拟终端**: 批准后在对话页面显示命令执行过程
+5. **状态跟踪**: 完整的权限请求状态管理（Pending → Approved → Executing → Completed/Failed）
+
+### 端口映射管理
+
+统一的端口映射服务管理界面，聚合展示：
+
+- **多来源聚合**: iptables DNAT 规则、cpolar 隧道、Nginx 反向代理
+- **状态展示**: 服务名称、本地端口、映射状态、外部链接
+- **快速跳转**: 点击映射条目可直接访问对应服务
+- **扩展预留**: 支持未来添加手动管理、刷新状态等功能
+
+### Markdown 渲染
+
+完整支持 Markdown 语法，包括：
+
+- 代码高亮（支持 Python、Bash、JavaScript、JSON、YAML、XML、HTML 等）
+- 行号显示
+- 一键复制代码
+- 表格、列表、链接等完整语法
+- 性能优化，避免大量内容卡顿
+
 ## 可用工具
 
 | 工具 | 功能 |
@@ -151,6 +225,198 @@ cd /home/wxp/lan_agent
 | `lucky_manage` | Lucky 内网穿透管理 |
 | `config_version` | 配置版本控制与回滚 |
 | `run_command` | 沙箱环境执行命令 |
+
+## API 接口
+
+### 认证接口
+
+#### 登录
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "lanagent123"
+}
+
+Response:
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "username": "admin",
+  "expire_minutes": 120
+}
+```
+
+#### 验证 Token
+```http
+GET /api/auth/verify
+Authorization: Bearer {token}
+
+Response:
+{
+  "valid": true,
+  "username": "admin"
+}
+```
+
+### 会话管理
+
+#### 列出所有会话
+```http
+GET /api/sessions
+Authorization: Bearer {token}
+```
+
+#### 获取会话详情
+```http
+GET /api/sessions/{session_id}
+Authorization: Bearer {token}
+```
+
+#### 创建会话
+```http
+POST /api/sessions
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "title": "会话标题"
+}
+```
+
+#### 删除会话
+```http
+DELETE /api/sessions/{session_id}
+Authorization: Bearer {token}
+```
+
+### 对话接口
+
+#### 发送消息
+```http
+POST /api/chat
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "session_id": "2026-05-11",
+  "message": "你好，请帮我检查网络状态"
+}
+```
+
+#### 获取对话历史
+```http
+GET /api/sessions/{session_id}/messages
+Authorization: Bearer {token}
+```
+
+### 网络巡检
+
+#### 触发巡检
+```http
+POST /api/patrol/run
+Authorization: Bearer {token}
+```
+
+#### 获取巡检结果
+```http
+GET /api/patrol/{date}
+Authorization: Bearer {token}
+```
+
+### 端口映射
+
+#### 查看所有端口映射
+```http
+GET /api/services/ports
+Authorization: Bearer {token}
+
+Response:
+{
+  "iptables": [...],
+  "cpolar": [...],
+  "nginx": [...]
+}
+```
+
+### 权限管理
+
+#### 创建权限请求
+```http
+POST /api/permissions/request
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "command": "sudo nginx -s reload",
+  "reason": "配置Nginx反向代理",
+  "session_id": "2026-05-11"
+}
+
+Response:
+{
+  "request_id": "uuid",
+  "risk_level": "high",
+  "status": "pending"
+}
+```
+
+#### 批准权限请求
+```http
+POST /api/permissions/{request_id}/approve
+Authorization: Bearer {token}
+```
+
+#### 拒绝权限请求
+```http
+POST /api/permissions/{request_id}/deny
+Authorization: Bearer {token}
+```
+
+#### 获取待处理权限请求
+```http
+GET /api/permissions/pending
+Authorization: Bearer {token}
+```
+
+#### 执行命令（虚拟终端）
+```http
+POST /api/terminal/execute
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "request_id": "uuid",
+  "command": "sudo nginx -s reload"
+}
+```
+
+### 系统状态
+
+#### 获取系统状态
+```http
+GET /api/system-status
+Authorization: Bearer {token}
+
+Response:
+{
+  "cpu": 12.5,
+  "memory": "2.3GB / 8.0GB (28%)",
+  "uptime": "15天 3小时"
+}
+```
+
+#### 健康检查
+```http
+GET /health
+
+Response:
+{
+  "service": "LanAgent",
+  "status": "ok"
+}
+```
 
 ## 安全特性
 

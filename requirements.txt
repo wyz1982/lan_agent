@@ -4,3 +4,4 @@ psutil>=5.9.0
 flask>=3.0.0
 flask-cors>=4.0.0
 waitress>=2.1.0
+pyjwt>=2.3.0
